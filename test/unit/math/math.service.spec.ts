@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from 'src/app.module';
-import * as request from 'supertest'; // Імпорт для supertest
+import * as request from 'supertest';
 
 describe('MathController (e2e)', () => {
   let app;
@@ -11,11 +11,17 @@ describe('MathController (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    await app.init();
+    await app.init(); // Очікуємо, що додаток ініціалізується
+    console.log('App initialized');
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) {
+      await app.close(); // Перевіряємо, чи існує app перед закриттям
+      console.log('App closed');
+    } else {
+      console.error('App is undefined during afterAll');
+    }
   });
 
   it('/math?a=5&b=5 (GET)', async () => {
