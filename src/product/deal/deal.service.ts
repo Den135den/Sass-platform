@@ -5,7 +5,8 @@ import { Deal, DealStatus } from './entities/deal.entity';
 import { Client } from '../crm/entities/crm.entity';
 import { DealDto } from './dto/deal.dto';
 import Redis from 'ioredis';
-import { deal } from 'test/mock/deal.mock';
+import { RedisService } from 'src/redis/redis.service';
+
 
 @Injectable()
 export class DealService {
@@ -14,6 +15,7 @@ export class DealService {
     private readonly dealRepo: Repository<Deal>,
     @InjectRepository(Client)
     private readonly clientRepo: Repository<Client>,
+    private readonly redisService: RedisService,
   ) {}
 
   async createDeal(dto: DealDto): Promise<Deal> {
@@ -39,10 +41,8 @@ export class DealService {
 
   async getDeals(id?: number) {
     let result;
-    const connectRedis = new Redis({ host: '127.0.0.1', port: 6379 });
 
-    const dealGetRedis = await connectRedis.get(`get_one_deal_${id}`);
-
+    const dealGetRedis = await this.redisService.get(`get_one_deal_${id}`);
     if (dealGetRedis) {
       console.log('✅ Взято з кешу');
       return JSON.parse(dealGetRedis);
@@ -58,12 +58,7 @@ export class DealService {
     }
 
     if (result) {
-      await connectRedis.set(
-        `get_one_deal_${id}`,
-        JSON.stringify(result),
-        'EX',
-        300,
-      );
+      await this.redisService.set(`get_one_deal_${id}`, JSON.stringify(result), 300);
       console.log('💾 Збережено у кеш на 5 хвилин');
     }
 

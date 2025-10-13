@@ -1,87 +1,67 @@
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
-import { PassportModule } from '@nestjs/passport';
 import { Test, TestingModule } from '@nestjs/testing';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { of } from 'rxjs';
 import { AuthService } from 'src/auth/auth.service';
-import { User } from 'src/user/entities/user.entity';
-import { UserModule } from 'src/user/user.module';
-import { DataSource } from 'typeorm';
+import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-//import { ConflictException } from '@nestjs/common';
+import { of } from 'rxjs';
+import { ClientRabbit } from 'src/exchange/rabbot.providers';
+import { UserRole } from 'src/user/entities/user.entity';
+import { RegisterDto } from 'src/auth/dto/register.dto';
 
-describe('Auth test', () => {
+// 🧩 Мок клієнта RabbitMQ
+const mockClient = {
+  send: jest.fn(),
+  emit: jest.fn(),
+};
+
+// 🧩 Мок класу ClientRabbit
+const mockClientRabbit = {
+  getClient: jest.fn(() => mockClient),
+};
+
+// 🧩 Мок JwtService
+const mockJwtService = {
+  sign: jest.fn().mockReturnValue('fake_jwt_token'),
+};
+
+describe('AuthService (unit)', () => {
   let service: AuthService;
-  let dataSource: DataSource;
-
-  const clientMock = {
-    send: jest.fn(),
-    emit: jest.fn(),
-  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        TypeOrmModule.forRootAsync({
-          imports: [ConfigModule],
-          inject: [ConfigService],
-          useFactory: (configService: ConfigService) => ({
-            type: 'postgres',
-            host: configService.get<string>('DB_HOST'),
-            port: configService.get<number>('DB_PORT'),
-            username: configService.get<string>('DB_USER'),
-            password: configService.get<string>('DB_PASSWORD'),
-            database: configService.get<string>('DB_DATABASE'),
-            autoLoadEntities: true,
-            synchronize: true,
-            logging: false,
-          }),
-        }),
-        TypeOrmModule.forFeature([User]),
-        UserModule,
-        PassportModule.register({ defaultStrategy: 'jwt' }),
-        JwtModule.registerAsync({
-          imports: [ConfigModule],
-          inject: [ConfigService],
-          useFactory: (configService: ConfigService) => ({
-            secret: configService.get<string>('JWT_SECRET'),
-            signOptions: {
-              expiresIn: configService.get<string>('JWT_EXPIRES_IN'),
-            },
-          }),
-        }),
-      ],
       providers: [
         AuthService,
-        { provide: 'USER_SERVICE', useValue: clientMock },
+        {
+          provide: ClientRabbit,
+          useValue: mockClientRabbit,
+        },
+        {
+          provide: JwtService,
+          useValue: mockJwtService,
+        },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
-    dataSource = module.get<DataSource>(DataSource);
+  });
 
-    if (!dataSource.isInitialized) {
-      await dataSource.initialize();
-    }
-
-    // Очищуємо таблицю перед кожним тестом
-    await dataSource.getRepository(User).clear();
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
+  // ✅ Тест реєстрації
   it('should register a new user', async () => {
-    const userDto = {
+    const userDto: RegisterDto = {
       email: 'test@test.com',
       password: '12345678',
-      role: 'user',
+      phone: '1234567890', // обов’язкове поле
+      role: UserRole.USER,
     };
 
-    clientMock.send.mockReturnValue(of(null));
+    mockClient.send.mockReturnValue(of(null)); // мок відповіді RabbitMQ
 
     const result = await service.registerUser(userDto);
 
@@ -90,19 +70,47 @@ describe('Auth test', () => {
       email: userDto.email,
     });
 
-    expect(clientMock.emit).toHaveBeenCalledWith(
+    expect(mockClient.emit).toHaveBeenCalledWith(
       'user_created',
       expect.objectContaining({
         email: userDto.email,
-        role: 'user',
+        role: UserRole.USER,
         password: expect.any(String),
+        phone: userDto.phone,
       }),
     );
 
-    expect(clientMock.send).toHaveBeenCalledWith('get_user_by_email', {
+    expect(mockClient.send).toHaveBeenCalledWith('get_user_by_email', {
       email: userDto.email,
     });
   });
+
+  // ✅ Тест логіну з JWT
+  it('should return JWT token on valid login', async () => {
+  const userDto = {
+    email: 'test@test.com',
+    password: '12345678',
+  };
+
+  const userFromDb = {
+    id: 1,
+    email: userDto.email,
+    password: await bcrypt.hash(userDto.password, 10),
+    role: 'user',
+  };
+
+  mockClient.send.mockReturnValue(of(userFromDb));
+
+  const result = await service.loginUser(userDto);
+
+  expect(mockJwtService.sign).toHaveBeenCalledWith({
+    id: userFromDb.id,
+    email: userFromDb.email,
+    role: userFromDb.role,
+  });
+
+  expect(result).toEqual({ accessToken: 'fake_jwt_token' });
+});
 
   it('should throw error if password is invalid', async () => {
     const userDto = {
@@ -112,12 +120,12 @@ describe('Auth test', () => {
 
     const userFromDb = {
       id: 1,
-      email: 'test@test.com',
+      email: userDto.email,
       password: await bcrypt.hash('12345678', 10),
-      role: 'user',
+      role: UserRole.USER,
     };
 
-    clientMock.send.mockReturnValue(of(userFromDb));
+    mockClient.send.mockReturnValue(of(userFromDb));
 
     await expect(service.loginUser(userDto)).rejects.toThrow(
       'Invalid credentials',

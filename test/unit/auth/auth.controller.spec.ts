@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from 'src/auth/auth.controller';
 import { AuthService } from 'src/auth/auth.service';
 import { RegisterDto } from 'src/auth/dto/register.dto';
+import { UserRole } from 'src/user/entities/user.entity';
 
 describe('AuthController test', () => {
   let controller: AuthController;
@@ -28,9 +29,11 @@ describe('AuthController test', () => {
   });
 
   it('get result from service register', async () => {
-    const dto: RegisterDto = {
+    const dto = {
       email: 'test@test.com',
       password: '12345678',
+      phone: '1234567890',   // обов’язкове поле
+    role: UserRole.USER,
     };
 
     const result = { message: 'User registered', email: dto.email };
@@ -47,6 +50,8 @@ describe('AuthController test', () => {
     const dto: RegisterDto = {
       email: 'test@test.com',
       password: '12345678',
+      phone: '1234567890', // обов’язкове поле
+      role: UserRole.USER,
     };
 
     const result = { accessToken: 'mocked-jwt-token' };

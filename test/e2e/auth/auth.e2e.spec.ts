@@ -4,12 +4,15 @@ import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AuthService } from 'src/auth/auth.service';
 import { RegisterDto } from 'src/auth/dto/register.dto';
+import { UserRole } from 'src/user/entities/user.entity';
 
 describe('Auth Test (e2e) with token stub', () => {
   let app: INestApplication;
   const registerBody: RegisterDto = {
     email: `test${Math.floor(Math.random() * 100000)}@gmail.com`,
     password: '12344556678',
+    phone: '1234567890', // обов’язкове поле
+    role: UserRole.USER,
   };
 
   beforeAll(async () => {

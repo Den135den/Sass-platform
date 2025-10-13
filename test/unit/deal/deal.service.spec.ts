@@ -1,14 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Client } from 'src/product/crm/entities/crm.entity';
 import { DealService } from 'src/product/deal/deal.service';
-import { deal } from 'test/mock/deal.mock';
 import { Deal } from 'src/product/deal/entities/deal.entity';
+import { Client } from 'src/product/crm/entities/crm.entity';
+import { deal } from 'test/mock/deal.mock';
+import { RedisService } from 'src/redis/redis.service';
 
 describe('DealService (unit)', () => {
   let service: DealService;
   let dealRepo: jest.Mocked<any>;
   let clientRepo: jest.Mocked<any>;
+  let redisService: jest.Mocked<RedisService>;
 
   beforeEach(async () => {
     const mockDealRepo = {
@@ -20,16 +22,25 @@ describe('DealService (unit)', () => {
     };
 
     const mockClientRepo = {
-      save: jest.fn(),
       findOne: jest.fn(),
       find: jest.fn(),
+      save: jest.fn(),
       delete: jest.fn(),
       merge: jest.fn(),
+    };
+
+    const mockRedisService = {
+      get: jest.fn(),
+      set: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DealService,
+        {
+          provide: RedisService,
+          useValue: mockRedisService,
+        },
         {
           provide: getRepositoryToken(Deal),
           useValue: mockDealRepo,
@@ -44,6 +55,7 @@ describe('DealService (unit)', () => {
     service = module.get<DealService>(DealService);
     dealRepo = module.get(getRepositoryToken(Deal));
     clientRepo = module.get(getRepositoryToken(Client));
+    redisService = module.get(RedisService);
   });
 
   afterEach(() => {
@@ -52,6 +64,20 @@ describe('DealService (unit)', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('should get one deal from cache', async () => {
+    // Мок RedisService.get повертає deal
+    redisService.get.mockResolvedValueOnce(JSON.stringify(deal));
+    redisService.set.mockResolvedValue('OK');
+
+    const result = await service.getDeals(deal.id);
+
+    // Перевіряємо, що дані взяті з кешу
+    expect(result).toEqual(deal);
+    // Переконаємось, що до бази не зверталися
+    expect(dealRepo.findOne).not.toHaveBeenCalled();
+    expect(redisService.set).not.toHaveBeenCalled();
   });
 
   it('should create deal', async () => {
@@ -84,35 +110,17 @@ describe('DealService (unit)', () => {
     expect(result).toEqual(createdDeal);
   });
 
-  it('should get one deal', async () => {
-    dealRepo.findOne.mockReturnValue(deal);
+  it('should get all deals', async () => {
+    dealRepo.find.mockResolvedValue([deal]);
 
-    const result = await service.getDeals(deal.id);
-
-    expect(dealRepo.findOne).toHaveBeenCalledWith({
-      where: { id: deal.id },
-      relations: ['client'],
-    });
-
-    expect(result).toEqual(deal);
-  });
-
-  it('should get all deal', async () => {
-    dealRepo.find.mockReturnValue(deal);
     const result = await service.getAllDeals();
-    expect(dealRepo.find).toHaveBeenCalledWith({
-      relations: ['client'],
-    });
 
-    expect(result).toEqual(deal);
+    expect(dealRepo.find).toHaveBeenCalledWith({ relations: ['client'] });
+    expect(result).toEqual([deal]);
   });
 
   it('should update deal', async () => {
-    const payload = {
-      id: deal.id!,
-      bodyTasks: { title: 'Updated Title' },
-    };
-
+    const payload = { id: deal.id!, bodyTasks: { title: 'Updated Title' } };
     dealRepo.findOne.mockResolvedValue(deal);
 
     const updatedDeal = { ...deal, ...payload.bodyTasks };
@@ -120,10 +128,7 @@ describe('DealService (unit)', () => {
 
     const result = await service.updateDeal(payload);
 
-    expect(dealRepo.findOne).toHaveBeenCalledWith({
-      where: { id: payload.id },
-    });
-
+    expect(dealRepo.findOne).toHaveBeenCalledWith({ where: { id: payload.id } });
     expect(dealRepo.save).toHaveBeenCalledWith(updatedDeal);
     expect(result).toEqual(updatedDeal);
   });
