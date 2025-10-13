@@ -61,10 +61,6 @@ jobs:
       - name: Setup Jest crypto polyfill
         run: echo "global.crypto = require('crypto').webcrypto;" > jest.setup.js
 
-      - name: Run Auction service
-        run: |
-          echo "Starting Auction service..."
-          npm run start:auction
 
       # Wait for Auction service to be ready
       - name: Wait for Auction service to be ready
