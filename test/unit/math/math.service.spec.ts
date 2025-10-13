@@ -22,17 +22,12 @@ describe('MathController (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (app) {
-      try {
-        await app.close(); // Перевіряємо, чи існує app перед закриттям
-        console.log('App closed');
-      } catch (err) {
-        console.error('Error closing app:', err);
-      }
-    } else {
-      console.error('App is undefined during afterAll');
-    }
-  });
+  if (app) {
+    await app.close(); // Якщо app не undefined, закриваємо
+  } else {
+    console.error("App не ініціалізований перед викликом 'app.close()'");
+  }
+});
 
   it('/math?a=5&b=5 (GET)', async () => {
     return request(app.getHttpServer())
