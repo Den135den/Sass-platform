@@ -62,7 +62,7 @@ jobs:
         run: echo "global.crypto = require('crypto').webcrypto;" > jest.setup.js
 
       - name: Run Auction service
-        run: npm run start:auction &
+        run: npm run start:auction
 
       - name: Wait for Auction service to be ready
         run: |
