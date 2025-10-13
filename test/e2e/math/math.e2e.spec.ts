@@ -1,9 +1,9 @@
-require('dotenv').config({ path: '.env' });
+require('dotenv').config({ path: '.env.test' });
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from 'src/app.module';
 import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+import * as supertest from 'supertest'; // <-- важливо: імпорт через supertest
 
 describe('Test AppModule (e2e)', () => {
   let app: INestApplication;
@@ -18,11 +18,11 @@ describe('Test AppModule (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) await app.close();
   });
 
   it('/math?a=5&b=5 (GET)', async () => {
-    return request(app.getHttpServer())
+    return supertest(app.getHttpServer()) // <-- тут використовується supertest
       .get('/math?a=5&b=5')
       .expect(200)
       .expect({ result: 10 });
