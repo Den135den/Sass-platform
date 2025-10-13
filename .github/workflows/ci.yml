@@ -61,15 +61,6 @@ jobs:
       - name: Setup Jest crypto polyfill
         run: echo "global.crypto = require('crypto').webcrypto;" > jest.setup.js
 
-      # Wait for Auction service to be ready
-      - name: Wait for Auction service to be ready
-        run: |
-          echo "Waiting for Auction service..."
-          until curl --silent --fail http://localhost:6040; do
-            echo "Waiting for Auction service..."
-            sleep 5  # Increase sleep time to give more room for Auction service startup
-          done
-
       # Wait for Postgres to be ready
       - name: Wait for Postgres
         run: |
