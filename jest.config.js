@@ -8,8 +8,8 @@ module.exports = {
   transform: {
     '^.+\\.(t|j)s$': 'ts-jest',
   },
-  transformIgnorePatterns: [ 
-    '/node_modules/(?!@nestjs/.*)', // трансформуємо NestJS пакети
+  transformIgnorePatterns: [
+    '/node_modules/(?!(@nestjs/.*|rxjs)/)', // трансформуємо NestJS та rxjs
   ],
   collectCoverageFrom: ['**/*.(t|j)s'],
   coverageDirectory: './coverage',
