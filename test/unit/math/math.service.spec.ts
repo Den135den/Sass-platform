@@ -1,23 +1,27 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AppService } from 'src/app.service';
+import { AppModule } from 'src/app.module';
+import * as request from 'supertest'; // Імпорт для supertest
 
-describe('MathTest', () => {
-  let service: AppService;
+describe('MathController (e2e)', () => {
+  let app;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [AppService],
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
     }).compile();
-    service = module.get<AppService>(AppService);
 
-    console.log('service', service);
+    app = moduleFixture.createNestApplication();
+    await app.init();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  afterAll(async () => {
+    await app.close();
   });
 
-  it('should add number', () => {
-    expect(service.mathMethod(5, 5)).toBe(10);
+  it('/math?a=5&b=5 (GET)', async () => {
+    return request(app.getHttpServer())
+      .get('/math?a=5&b=5')
+      .expect(200)
+      .expect({ result: 10 });
   });
 });
