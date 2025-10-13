@@ -19,4 +19,9 @@ module.exports = {
     '^src/(.*)$': '<rootDir>/src/$1',
     '^test/(.*)$': '<rootDir>/test/$1',
   },
+
+  setupFiles: ["<rootDir>/jest.setup.js"],  
+  presets: [
+    '@babel/preset-env',
+  ],
 };

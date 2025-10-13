@@ -39,6 +39,7 @@
     "cache-manager-redis-yet": "^5.1.5",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "crypto": "^1.0.1",
     "ioredis": "^5.8.1",
     "ioredis-mock": "^8.13.0",
     "passport-jwt": "^4.0.1",
@@ -47,9 +48,11 @@
     "rxjs": "^7.8.1",
     "stripe": "^19.1.0",
     "swagger-ui-express": "^5.0.1",
-    "typeorm": "^0.3.27"
+    "typeorm": "^0.3.27",
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
+    "@babel/preset-env": "^7.28.3",
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
     "@nestjs/cli": "^11.0.0",
@@ -63,6 +66,7 @@
     "@types/node": "^22.10.7",
     "@types/passport-jwt": "^4.0.1",
     "@types/supertest": "^6.0.2",
+    "babel-jest": "^30.2.0",
     "crypto-browserify": "^3.12.1",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",

@@ -1,1 +1,2 @@
-global.crypto = require('crypto-browserify');
+// const uuid = require('uuid').v4;
+// global.crypto.randomUUID = uuid;
