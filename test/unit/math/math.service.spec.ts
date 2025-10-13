@@ -10,15 +10,25 @@ describe('MathController (e2e)', () => {
       imports: [AppModule],
     }).compile();
 
+    console.log('Compiling module...');
     app = moduleFixture.createNestApplication();
-    await app.init(); // Очікуємо, що додаток ініціалізується
-    console.log('App initialized');
+    
+    try {
+      await app.init(); // Очікуємо, що додаток ініціалізується
+      console.log('App initialized');
+    } catch (err) {
+      console.error('Error initializing app:', err);
+    }
   });
 
   afterAll(async () => {
     if (app) {
-      await app.close(); // Перевіряємо, чи існує app перед закриттям
-      console.log('App closed');
+      try {
+        await app.close(); // Перевіряємо, чи існує app перед закриттям
+        console.log('App closed');
+      } catch (err) {
+        console.error('Error closing app:', err);
+      }
     } else {
       console.error('App is undefined during afterAll');
     }

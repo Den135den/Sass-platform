@@ -11,10 +11,8 @@ export class PaymentService {
   constructor(private dataSource: DataSource, private readonly configService: ConfigService) {
     const stripeKey = this.configService.get<string>('STRIPE_KEY');
     if (!stripeKey) throw new Error('STRIPE_KEY is not defined');
-    this.stripe = new Stripe(
-       stripeKey,
-      { apiVersion: '2025-09-30.clover' },
-    );
+
+    this.stripe = new Stripe(stripeKey, { apiVersion: '2025-09-30.clover' });
   }
 
   async createPayment(orderId: number) {
