@@ -1,3 +1,5 @@
+require('dotenv').config({ path: '.env' });
+
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from 'src/app.module';
 import { INestApplication } from '@nestjs/common';
@@ -7,36 +9,19 @@ describe('Test AppModule (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    try {
-      console.log('Compiling module...');
-      const module: TestingModule = await Test.createTestingModule({
-        imports: [AppModule],
-      }).compile();
+    const module: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
 
-      app = module.createNestApplication();
-      await app.init();
-      console.log('✅ App initialized successfully');
-    } catch (err) {
-      console.error('❌ Error initializing app:', err?.message);
-      console.error(err?.stack);
-    }
+    app = module.createNestApplication();
+    await app.init();
   });
 
   afterAll(async () => {
-    try {
-      if (app) {
-        await app.close();
-        console.log('App closed');
-      } else {
-        console.error('App is undefined, cannot call app.close()');
-      }
-    } catch (err) {
-      console.error('Error closing app:', err);
-    }
+    await app.close();
   });
 
   it('/math?a=5&b=5 (GET)', async () => {
-    if (!app) throw new Error('App is not initialized!');
     return request(app.getHttpServer())
       .get('/math?a=5&b=5')
       .expect(200)
