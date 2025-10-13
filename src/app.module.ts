@@ -13,6 +13,7 @@ import { TestModule } from './product/test_controller/test.module';
 import { InterectionModule } from './product/interection/interection.module';
 import { OrderModule } from './product/order/order/order.module';
 import { PaymentModule } from './product/payment/payment/payment.module';
+import { ConfigModule } from '@nestjs/config';
 //import { RedisModule } from './redis/redis.module';
 @Module({
   imports: [
@@ -27,6 +28,9 @@ import { PaymentModule } from './product/payment/payment/payment.module';
     TaskModule,
     OrderModule,
     PaymentModule,
+    ConfigModule.forRoot({
+      isGlobal: true, // робимо глобальним, щоб не імпортувати в кожен модуль
+    }),
   ],
   controllers: [AppController],
   providers: [AppService],
