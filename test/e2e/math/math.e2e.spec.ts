@@ -8,21 +8,25 @@ describe('Test AppModule (e2e)', () => {
 
   beforeAll(async () => {
     try {
+      console.log('Compiling module...');
       const module: TestingModule = await Test.createTestingModule({
         imports: [AppModule],
       }).compile();
 
       app = module.createNestApplication();
-      await app.init(); // Очікуємо, що додаток ініціалізується
+      await app.init();
+      console.log('✅ App initialized successfully');
     } catch (err) {
-      console.error('Error initializing app:', err);
+      console.error('❌ Error initializing app:', err?.message);
+      console.error(err?.stack);
     }
   });
 
   afterAll(async () => {
     try {
       if (app) {
-        await app.close(); // Якщо app не undefined, закриваємо
+        await app.close();
+        console.log('App closed');
       } else {
         console.error('App is undefined, cannot call app.close()');
       }
@@ -31,7 +35,8 @@ describe('Test AppModule (e2e)', () => {
     }
   });
 
-  it('/math?a=5&b=5 (GET)', () => {
+  it('/math?a=5&b=5 (GET)', async () => {
+    if (!app) throw new Error('App is not initialized!');
     return request(app.getHttpServer())
       .get('/math?a=5&b=5')
       .expect(200)
