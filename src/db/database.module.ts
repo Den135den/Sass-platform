@@ -2,7 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from 'src/user/entities/user.entity';
-import * as crypto from 'crypto';
+import { Client } from 'src/product/crm/entities/crm.entity';
+import { Order } from 'src/product/order/order/entities/order.entity';
 
 //(global as any).crypto = crypto;
 //const randomBytes = crypto.randomBytes(16);
@@ -25,7 +26,7 @@ import * as crypto from 'crypto';
         logging: true,
       }),
     }),
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([User, Client, Order]),
   ],
   exports: [TypeOrmModule],
 })

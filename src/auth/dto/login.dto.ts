@@ -1,8 +1,9 @@
-import { IsEmail, IsNumber, IsString } from 'class-validator';
+import { IsEmail, IsString, IsOptional, IsNumber } from 'class-validator';
 
-export class LoginrDto {
+export class LoginDto {
+  @IsOptional()
   @IsNumber()
-  id: number;
+  id?: number;
 
   @IsEmail()
   email: string;
@@ -10,6 +11,7 @@ export class LoginrDto {
   @IsString()
   password: string;
 
+  @IsOptional()
   @IsString()
-  role: string;
+  role?: string;
 }

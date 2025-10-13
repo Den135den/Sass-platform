@@ -42,7 +42,7 @@ export class TaskService {
     }
   }
 
-  async delete(id: number){
+  async delete(id: number) {
     const task = await this.userRepo.findOne({ where: { id } });
     if (!task) {
       throw new NotFoundException('Not found task');

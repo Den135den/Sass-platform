@@ -2,6 +2,10 @@ import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from './guards/auth.guard';
+import { LoginDto } from './dto/login.dto';
+import { User } from 'src/user/entities/user.entity';
+import { Roles } from './decorators/roles.decorator';
+import { RolesGuard } from './guards/roles.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -19,14 +23,27 @@ export class AuthController {
   }
 
   @Post('login')
-  async login(@Body() loginData: RegisterDto) {
+  async login(@Body() loginData: LoginDto) {
     console.log('req', loginData);
     return await this.authService.loginUser(loginData);
   }
 
   @UseGuards(JwtAuthGuard)
   @Get('profile')
-  getProfile(@Req() req) {
-    return { message: 'User profile', user: req.user };
+  getProfile(@Req() req: Request & { user: User }) {
+    const user = req.user;
+    return { message: 'User profile', user: user };
+  }
+
+  @Get('all')
+  @Roles('admin', 'manager') // тільки адмін або менеджер
+  getAllDeals() {
+    return 'All deals visible only for admin/manager';
+  }
+
+  @Get('my')
+  @Roles('user', 'manager', 'admin') // всі авторизовані ролі
+  getMyDeals() {
+    return 'Deals visible for any logged in user';
   }
 }
